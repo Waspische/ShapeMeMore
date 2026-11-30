@@ -13,7 +13,7 @@ function defaultLoadApiScript() {
 
   sharedApiPromise = new Promise((resolve) => {
     const prevReady = window.onSpotifyIframeApiReady;
-    window.onSpotifyIframeApiReady = (IFrameAPI) => {
+    const onReady = (IFrameAPI) => {
       window.__smmSpotifyIframeApi = IFrameAPI;
       try {
         prevReady?.(IFrameAPI);
@@ -22,6 +22,7 @@ function defaultLoadApiScript() {
       }
       resolve(IFrameAPI);
     };
+    window.onSpotifyIframeApiReady = onReady;
 
     const existing = document.querySelector('script[src^="https://open.spotify.com/embed/iframe-api/v1"]');
     if (existing) {
@@ -32,6 +33,10 @@ function defaultLoadApiScript() {
     script.src = "https://open.spotify.com/embed/iframe-api/v1";
     script.async = true;
     script.onerror = () => {
+      script.remove?.();
+      if (window.onSpotifyIframeApiReady === onReady) {
+        window.onSpotifyIframeApiReady = prevReady;
+      }
       sharedApiPromise = null;
       resolve(null);
     };
@@ -57,6 +62,7 @@ export function createSpotifyPlayer({
 } = {}) {
   let currentUri = null;
   let controller = null;
+  let creatingController = false;
   let initPromise = null;
   let playing = false;
   let fallbackVisible = false;
@@ -89,43 +95,49 @@ export function createSpotifyPlayer({
   }
 
   function ensureController() {
-    if (destroyed || controller || initPromise || !containerEl || !currentUri) {
+    if (destroyed || controller || creatingController || initPromise || !containerEl || !currentUri) {
       return;
     }
     try {
       initPromise = Promise.resolve(loadApiScript())
         .then((api) => {
-          if (destroyed || !api || !currentUri || !containerEl || controller) return;
+          if (destroyed || !api || !currentUri || !containerEl || controller || creatingController) return;
           const requestedUri = currentUri;
-          api.createController(
-            containerEl,
-            { uri: requestedUri, width: "100%", height: "80" },
-            (ctrl) => {
-              if (destroyed || !ctrl) {
-                try {
-                  ctrl?.destroy?.();
-                } catch {
-                  // Ignore
+          creatingController = true;
+          try {
+            api.createController(
+              containerEl,
+              { uri: requestedUri, width: "100%", height: "80" },
+              (ctrl) => {
+                creatingController = false;
+                if (destroyed || !ctrl) {
+                  try {
+                    ctrl?.destroy?.();
+                  } catch {
+                    // Ignore
+                  }
+                  return;
                 }
-                return;
+                controller = ctrl;
+                ctrl.addListener?.("playback_update", handlePlaybackUpdate);
+                if (currentUri && currentUri !== requestedUri) {
+                  try {
+                    ctrl.loadUri(currentUri);
+                  } catch {
+                    // Ignore
+                  }
+                } else if (!currentUri) {
+                  try {
+                    ctrl.pause();
+                  } catch {
+                    // Ignore
+                  }
+                }
               }
-              controller = ctrl;
-              ctrl.addListener?.("playback_update", handlePlaybackUpdate);
-              if (currentUri && currentUri !== requestedUri) {
-                try {
-                  ctrl.loadUri(currentUri);
-                } catch {
-                  // Ignore
-                }
-              } else if (!currentUri) {
-                try {
-                  ctrl.pause();
-                } catch {
-                  // Ignore
-                }
-              }
-            }
-          );
+            );
+          } catch {
+            creatingController = false;
+          }
         })
         .catch(() => null)
         .finally(() => {
@@ -240,6 +252,7 @@ export function createSpotifyPlayer({
 
     destroy() {
       destroyed = true;
+      creatingController = false;
       clearFallbackTimer();
       try {
         controller?.destroy?.();

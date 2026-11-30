@@ -160,3 +160,102 @@ test("createSpotifyPlayer handles offline / failed API load silently without thr
   assert.doesNotThrow(() => h.player.pauseIfPlaying());
   assert.doesNotThrow(() => h.player.destroy());
 });
+
+test("ensureController does not spawn duplicate createController while async creation is in flight and loads latest URI on ready", async () => {
+  const calls = [];
+  let pendingCb = null;
+  const controller = {
+    loadUri(uri) {
+      calls.push(["loadUri", uri]);
+    },
+    play() {},
+    pause() {},
+    addListener() {},
+    destroy() {}
+  };
+  const asyncApi = {
+    createController(el, options, cb) {
+      calls.push(["createController", options.uri]);
+      pendingCb = cb;
+    }
+  };
+
+  const player = createSpotifyPlayer({
+    containerEl: { id: "host" },
+    loadApiScript: () => Promise.resolve(asyncApi)
+  });
+
+  player.setUri("spotify:playlist:1111111111");
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+
+  // Second setUri arrives after .finally() while createController callback is still pending
+  player.setUri("spotify:playlist:2222222222");
+  await Promise.resolve();
+
+  assert.equal(calls.filter((c) => c[0] === "createController").length, 1);
+  pendingCb(controller);
+  assert.deepEqual(calls.filter((c) => c[0] === "loadUri"), [["loadUri", "spotify:playlist:2222222222"]]);
+});
+
+test("defaultLoadApiScript removes failed script tag on error so subsequent offline-to-online retry succeeds", async () => {
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const appendedScripts = [];
+  let createControllerCount = 0;
+
+  try {
+    globalThis.window = {};
+    globalThis.document = {
+      head: {
+        appendChild(el) {
+          appendedScripts.push(el);
+        }
+      },
+      querySelector(selector) {
+        if (selector.includes("open.spotify.com/embed/iframe-api/v1")) {
+          return appendedScripts.find((s) => !s.removed) || null;
+        }
+        return null;
+      },
+      createElement() {
+        const el = {
+          removed: false,
+          remove() {
+            el.removed = true;
+          }
+        };
+        return el;
+      }
+    };
+
+    const player = createSpotifyPlayer({ containerEl: { id: "host" } });
+
+    // 1. Offline failure on first load
+    player.setUri("spotify:playlist:1111111111");
+    assert.equal(appendedScripts.length, 1);
+    appendedScripts[0].onerror();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(appendedScripts[0].removed, true);
+
+    // 2. Back online: next setUri injects a fresh script and succeeds
+    player.setUri("spotify:playlist:2222222222");
+    assert.equal(appendedScripts.length, 2);
+    globalThis.window.onSpotifyIframeApiReady({
+      createController(el, opts, cb) {
+        createControllerCount += 1;
+        cb({ loadUri() {}, play() {}, pause() {}, addListener() {}, destroy() {} });
+      }
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(createControllerCount, 1);
+    assert.equal(player.getState().ready, true);
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+  }
+});
