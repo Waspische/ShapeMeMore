@@ -1841,7 +1841,9 @@ body.cinema-dim .tv-top-cluster:hover {
 .med-player-slot {
   margin-top: 1.5rem;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
 }
 
 .med-player-slot audio {

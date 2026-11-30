@@ -1095,8 +1095,20 @@ function renderMeditationPlayer() {
   if (med.kind === "audio") {
     const audio = document.createElement("audio");
     audio.controls = true;
+    audio.preload = "metadata";
     audio.src = med.url;
+    audio.addEventListener("error", () => {
+      if (medPlayerSlot.querySelector(".med-audio-fallback")) return;
+      const fallback = document.createElement("a");
+      fallback.href = med.url;
+      fallback.target = "_blank";
+      fallback.rel = "noopener noreferrer";
+      fallback.className = "med-link-btn med-audio-fallback";
+      fallback.textContent = "Audio indisponible ici — ouvrir le MP3";
+      medPlayerSlot.appendChild(fallback);
+    });
     medPlayerSlot.appendChild(audio);
+    audio.play().catch(() => {});
   } else {
     const link = document.createElement("a");
     link.href = med.url;

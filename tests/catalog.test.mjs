@@ -34,11 +34,14 @@ test("exerciseGifUrl builds jsDelivr ExerciseGymGifsDB URL", () => {
   assert.equal(url, "https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/dead-bug.gif");
 });
 
-test("DEFAULT_MEDITATIONS covers 15, 30, and 45 min with https URLs", () => {
+test("DEFAULT_MEDITATIONS covers 15, 30, and 45 min with direct https MP3 audio", () => {
   for (const dur of [15, 30, 45]) {
-    const found = DEFAULT_MEDITATIONS.find((m) => m.durationMin === dur);
-    assert.ok(found, `Missing meditation for ${dur} min`);
-    assert.match(found.url, /^https:\/\//);
+    const matches = DEFAULT_MEDITATIONS.filter((m) => m.durationMin === dur);
+    assert.ok(matches.length >= 2, `Need >=2 meditations for ${dur} min`);
+  }
+  for (const med of DEFAULT_MEDITATIONS) {
+    assert.equal(med.kind, "audio", `Expected direct audio kind on ${med.id}`);
+    assert.match(med.url, /^https:\/\/.+\.mp3$/i, `Expected direct https .mp3 URL on ${med.id}`);
   }
 });
 

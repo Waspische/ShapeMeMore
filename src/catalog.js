@@ -644,43 +644,51 @@ export const WORKOUT_THEMES = {
 
 export const DEFAULT_MEDITATIONS = [
   {
-    id: "med-15-matin",
-    title: "Méditation guidée du matin (15 min) — Pleine conscience",
+    id: "med-15-bodyscan",
+    title: "Bodyscan allongé (15 min) — Pleine conscience",
     durationMin: 15,
-    kind: "youtube",
-    url: "https://www.youtube.com/results?search_query=meditation+guidee+matin+15+minutes+francais",
-    source: "YouTube FR (sans pub avec YouTube Premium)"
+    kind: "audio",
+    url: "https://opresent.fr/wp-content/uploads/2018/08/bodyscan15mn_allonge.mp3",
+    source: "O'Présent (MP3 direct)"
   },
   {
-    id: "med-15-opresent",
-    title: "Bodyscan & ancrage (15 min) — Audio libre",
+    id: "med-15-bienveillance",
+    title: "Bienveillance & auto-compassion (~13 min) — Pleine conscience",
     durationMin: 15,
-    kind: "link",
-    url: "https://opresent.fr/",
-    source: "O'Présent (MP3 gratuits sans inscription)"
+    kind: "audio",
+    url: "https://opresent.fr/wp-content/uploads/2018/09/bienveillance-pour-soi.mp3",
+    source: "O'Présent (MP3 direct)"
   },
   {
-    id: "med-30-paca",
-    title: "Balayage corporel MBSR (~30 min) — Audio libre",
+    id: "med-30-assise",
+    title: "Méditation assise guidée (30 min) — Pleine conscience",
     durationMin: 30,
-    kind: "link",
-    url: "https://www.pleineconscience-paca.com/",
-    source: "Mindfulness PACA (MP3 gratuits MBSR)"
+    kind: "audio",
+    url: "https://presence-relation.fr/wp-content/uploads/2024/05/Meditation_Assise_30min.mp3",
+    source: "Présence & Relation — MBSR (MP3 direct)"
   },
   {
-    id: "med-30-yt",
-    title: "Méditation guidée profonde (30 min) — YouTube FR",
+    id: "med-30-bodyscan",
+    title: "Scan corporel MBSR (35 min) — Pleine conscience",
     durationMin: 30,
-    kind: "youtube",
-    url: "https://www.youtube.com/results?search_query=meditation+guidee+30+minutes+francais+matin",
-    source: "YouTube FR (sans pub avec YouTube Premium)"
+    kind: "audio",
+    url: "https://presence-relation.fr/wp-content/uploads/2024/05/1b-Scan_corporel_35-mn.mp3",
+    source: "Présence & Relation — MBSR (MP3 direct)"
   },
   {
-    id: "med-45-yt",
-    title: "Méditation longue & scan corporel (45 min) — YouTube FR",
+    id: "med-45-bodyscan",
+    title: "Grand scan corporel MBSR (44 min) — Pleine conscience",
     durationMin: 45,
-    kind: "youtube",
-    url: "https://www.youtube.com/results?search_query=meditation+guidee+45+minutes+scan+corporel+francais",
-    source: "YouTube FR (sans pub avec YouTube Premium)"
+    kind: "audio",
+    url: "https://presence-relation.fr/wp-content/uploads/2024/05/1a-Scan-corporel-44-mn.mp3",
+    source: "Présence & Relation — MBSR (MP3 direct)"
+  },
+  {
+    id: "med-45-pleine-conscience",
+    title: "Méditation pleine conscience (40 min) — MBSR",
+    durationMin: 45,
+    kind: "audio",
+    url: "https://presence-relation.fr/wp-content/uploads/2024/05/4-Meditation-Pleine-Conscience-40-Min.mp3",
+    source: "Présence & Relation — MBSR (MP3 direct)"
   }
 ];
