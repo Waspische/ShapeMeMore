@@ -1,0 +1,16 @@
+{
+  "name": "ShapeMeMore — The Morning Show",
+  "short_name": "ShapeMeMore",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#04050a",
+  "theme_color": "#04050a",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

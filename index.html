@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>ShapeMeMore — The Morning Show</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=11">
+</head>
+<body data-mood="medium">
+  <!-- Fond studio aurora + particules 60fps -->
+  <div class="aurora-layer" aria-hidden="true">
+    <div id="beam-1" class="beam beam-1"></div>
+    <div id="beam-2" class="beam beam-2"></div>
+    <div id="beam-3" class="beam beam-3"></div>
+  </div>
+  <canvas id="stage-canvas" aria-hidden="true"></canvas>
+  <div id="edge-glow" class="edge-glow" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Portails cinétiques de transition -->
+  <div id="warp-portal" class="warp-portal" aria-hidden="true">
+    <div class="warp-circle"></div>
+    <div id="warp-title" class="warp-title">LE SALON EST À TOI !</div>
+  </div>
+
+  <div id="stamp-layer" class="stamp-layer" aria-hidden="true">
+    <div id="shock-ring" class="shock-ring"></div>
+    <div id="shock-word" class="shock-word">3</div>
+  </div>
+
+  <div id="hype-toast" class="hype-toast" role="status" aria-live="polite"></div>
+
+  <!-- TOPBAR STUDIO HUD -->
+  <header class="topbar">
+    <div class="brand">
+      <div id="brand-mark" class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+      </div>
+      <span>ShapeMeMore</span>
+    </div>
+
+    <nav class="topbar-actions" aria-label="Outils du studio">
+      <button type="button" id="btn-wall-open" class="hud-pill">
+        🎨 Mur
+      </button>
+      <button type="button" id="btn-favorites-open" class="hud-pill">
+        ★ Favoris <span id="fav-count" class="hud-badge">0</span>
+      </button>
+      <button type="button" id="btn-beat-mode" class="hud-pill is-on" title="Synchronisation visuelle Spotify ou arrêt des animations">
+        🎧 Beat
+      </button>
+      <button type="button" id="btn-voice-toggle" class="hud-pill is-on" aria-pressed="true" title="Voix coach Denise (neurale)">
+        🗣️ Coach : ON
+      </button>
+      <button type="button" id="btn-audio-toggle" class="hud-pill is-on" aria-pressed="true">
+        🔊 Sons : ON
+      </button>
+      <button type="button" id="btn-ntfy-open" class="hud-pill">
+        ⏰ Rappel
+      </button>
+    </nav>
+  </header>
+
+  <main id="app" class="container">
+    <!-- VUE 1 : PORTAIL DU MATIN -->
+    <section id="view-checkin" class="view-section" aria-labelledby="checkin-title">
+      <div class="portal-wrap">
+        <div class="portal-controls-col">
+          <div id="morning-greeting" class="morning-pill">☀️ Le salon est à toi • Ta playlist en fond</div>
+          <h1 id="checkin-title" class="portal-h1">
+            Ton vrai <span class="shine">départ</span> de journée.
+          </h1>
+          <p class="portal-sub">
+            Tapis seul, ta playlist Spotify en fond. Choisis ton énergie ou tire aux dés : toute la pièce se met en mouvement.
+          </p>
+
+          <div id="weekly-rhythm" class="rhythm-card" aria-label="Activité de la semaine"></div>
+
+          <div class="picker-group" role="group" aria-labelledby="label-energy">
+            <h2 id="label-energy" class="section-eyebrow">1. Ton énergie du matin</h2>
+            <div class="vibe-stack">
+              <button type="button" class="vibe-row" data-energy="low" aria-pressed="false">
+                <span class="vibe-ico" aria-hidden="true">🌙</span>
+                <span class="vibe-copy">
+                  <span class="vibe-title">Nuit courte / HS</span>
+                  <span class="vibe-desc">Mobilité douce au sol, étirements ou méditation guidée</span>
+                </span>
+                <span class="vibe-tag">Cocon doux</span>
+              </button>
+
+              <button type="button" class="vibe-row" data-energy="medium" aria-pressed="false">
+                <span class="vibe-ico" aria-hidden="true">☀️</span>
+                <span class="vibe-copy">
+                  <span class="vibe-title">Moyen</span>
+                  <span class="vibe-desc">Réveil articulaire, renfo doux &amp; étirements toniques</span>
+                </span>
+                <span class="vibe-tag">Solaire</span>
+              </button>
+
+              <button type="button" class="vibe-row" data-energy="high" aria-pressed="false">
+                <span class="vibe-ico" aria-hidden="true">⚡</span>
+                <span class="vibe-copy">
+                  <span class="vibe-title">En forme</span>
+                  <span class="vibe-desc">Échauffement feu, circuit tonique poids du corps &amp; calme</span>
+                </span>
+                <span class="vibe-tag">Mode Légende</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="controls-cluster">
+            <div class="picker-group" role="group" aria-labelledby="label-duration">
+              <h2 id="label-duration" class="section-eyebrow">2. Temps dispo</h2>
+              <div class="dur-track">
+                <div id="dur-knob" class="dur-knob" aria-hidden="true"></div>
+                <button type="button" class="dur-btn" data-duration="15" data-idx="0" aria-pressed="false">15 min</button>
+                <button type="button" class="dur-btn" data-duration="30" data-idx="1" aria-pressed="false">30 min</button>
+                <button type="button" class="dur-btn" data-duration="45" data-idx="2" aria-pressed="false">45 min</button>
+              </div>
+            </div>
+
+            <div class="picker-group" role="group" aria-labelledby="label-focus">
+              <h2 id="label-focus" class="section-eyebrow">3. Focus du jour</h2>
+              <div class="focus-chips">
+                <button type="button" class="focus-chip" data-focus="all" aria-pressed="true">✨ Tout le corps</button>
+                <button type="button" class="focus-chip" data-focus="back" aria-pressed="false">🧘 Dos &amp; Posture</button>
+                <button type="button" class="focus-chip" data-focus="cardio" aria-pressed="false">🔥 Cardio Boost</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Orbe Mission Vivant -->
+        <aside class="mission-portal" aria-label="Mission du matin prête à lancer">
+          <div class="mission-orb-stage">
+            <div class="orb-halo" aria-hidden="true"></div>
+            <svg class="orb-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+              <circle cx="110" cy="110" r="102" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-dasharray="6 8"/>
+            </svg>
+            <div id="portal-orb-circle" class="orb-gif-circle">
+              <img id="portal-gif" src="" alt="" hidden>
+              <div id="portal-med-emblem" class="portal-med-emblem" hidden aria-hidden="true">
+                <span class="med-emblem-glow"></span>
+                <span class="med-emblem-icon">🧘</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="portal-mission-eyebrow" class="mission-eyebrow">MISSION DU MATIN</div>
+          <h2 id="portal-mission-name" class="mission-name">Prêt à démarrer</h2>
+          <div id="portal-mission-specs" class="mission-specs"></div>
+
+          <div class="portal-actions">
+            <button type="button" id="btn-quick-launch" class="mega-cta">
+              <span>C'EST PARTI !</span>
+              <span aria-hidden="true">⚡</span>
+            </button>
+            <button type="button" id="btn-portal-reroll" class="dice-btn" title="Tirer une autre proposition" aria-label="Tirer une autre proposition">🎲</button>
+          </div>
+
+          <button type="button" id="btn-open-preview" class="portal-secondary-link">
+            Voir / Modifier les exos →
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VUE 2 : APERÇU & SWAP -->
+    <section id="view-preview" class="view-section" aria-labelledby="preview-title" hidden>
+      <div class="preview-header">
+        <div>
+          <div class="player-meta">
+            <span id="preview-badge" class="tv-badge"></span>
+            <button type="button" id="btn-med-add-open" class="hud-pill" hidden>
+              + Ajouter une méditation
+            </button>
+          </div>
+          <h1 id="preview-title" class="portal-h1 preview-title"></h1>
+          <p id="preview-subtitle" class="portal-sub"></p>
+        </div>
+      </div>
+
+      <div id="preview-layout" class="preview-layout">
+        <div id="preview-blocks" class="preview-blocks"></div>
+
+        <aside id="preview-inspector" class="preview-inspector" aria-label="Aperçu du mouvement">
+          <div class="inspector-box">
+            <img id="inspector-img" src="" alt="">
+          </div>
+          <h2 id="inspector-name" class="inspector-name"></h2>
+          <p id="inspector-posture" class="inspector-hint"></p>
+        </aside>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="btn-start-session" class="mega-cta">Démarrer ▶</button>
+        <button type="button" id="btn-reroll" class="cbtn">↻ Tout régénérer</button>
+        <button type="button" id="btn-preview-back" class="cbtn">← Retour</button>
+      </div>
+    </section>
+
+    <!-- VUE 3 : SHOW TV PLEIN ÉCRAN -->
+    <section id="view-player" class="view-section tv-fullscreen" aria-labelledby="step-title" hidden>
+      <div class="tv-top-cluster">
+        <div class="tv-meta">
+          <span id="session-badge" class="tv-badge"></span>
+          <div class="meta-right">
+            <span id="global-timer" class="tv-global-timer" aria-label="Temps restant total"></span>
+            <span id="step-counter" class="step-counter"></span>
+            <button type="button" id="btn-cinema" class="hud-pill" aria-pressed="false" title="Mode Cinéma TV (F)">
+              🎬 Cinéma
+            </button>
+          </div>
+        </div>
+
+        <div id="broadcast-timeline" class="broadcast-bar" aria-hidden="true"></div>
+      </div>
+
+      <!-- Mode Sport / Étirements -->
+      <div id="workout-stage" class="cinema-stage">
+        <div id="bg-watermark" class="bg-watermark" aria-hidden="true"></div>
+
+        <div class="portal-visual-col">
+          <div class="beat-halo-ring">
+            <canvas id="radial-eq" class="radial-eq-canvas" width="520" height="520" aria-hidden="true"></canvas>
+            <div id="gif-squircle" class="gif-squircle">
+              <div id="visual-stage" class="gif-canvas-box">
+                <span id="tv-stage-pill" class="stage-pill"></span>
+                <img id="exercise-img" src="" alt="" hidden>
+                <p id="exercise-img-fallback" class="img-fallback" hidden></p>
+                <button type="button" id="btn-live-swap" class="stage-swap" title="Remplacer cet exercice (S)">↻ Changer</button>
+
+                <div id="rest-sanctuary" class="rest-sanctuary" hidden>
+                  <div class="lotus" aria-hidden="true">
+                    <div class="l-petal lp-1"></div>
+                    <div class="l-petal lp-2"></div>
+                    <div class="lp-core"></div>
+                  </div>
+                  <div id="breath-phase-txt" class="breath-phase-txt">INSPIRE · 4s</div>
+                  <div id="rest-upnext" class="rest-upnext" hidden>
+                    <img id="rest-upnext-img" src="" alt="">
+                    <span id="rest-upnext-label"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tv-info-col">
+          <div class="tv-phase-row">
+            <span id="step-phase" class="tv-phase-tag"></span>
+            <div id="round-dots" class="round-dots" aria-hidden="true"></div>
+          </div>
+
+          <h1 id="step-title" class="tv-exo-title"></h1>
+
+          <div class="chrono-row">
+            <div class="comet-ring" aria-hidden="true">
+              <svg viewBox="0 0 108 108">
+                <circle class="cr-bg" cx="54" cy="54" r="47"/>
+                <circle id="timer-ring" class="cr-fg" cx="54" cy="54" r="47"/>
+              </svg>
+              <div id="timer-pct" class="cr-label">100%</div>
+            </div>
+            <div class="timer-stack">
+              <span id="timer-status" class="prep-pill" hidden>⚡ PRÉPARE-TOI</span>
+              <div id="timer-value" class="tv-clock" aria-live="off">00:00</div>
+            </div>
+          </div>
+
+          <div class="coach-pair" aria-live="polite">
+            <div id="card-posture" class="coach-card">
+              <div class="coach-k">🎯 Posture</div>
+              <p id="step-posture" class="coach-v"></p>
+            </div>
+            <div id="card-breath" class="coach-card">
+              <div class="coach-k">💨 Respiration</div>
+              <p id="step-breath" class="coach-v"></p>
+            </div>
+          </div>
+
+          <div class="tv-footer-meta">
+            <p id="next-step" class="upnext-pill"></p>
+            <button type="button" id="btn-powerup" class="powerup-btn" title="Ajouter du temps (+)">🔥 +10s Bonus</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Méditation Guidée -->
+      <div id="meditation-stage" class="meditation-stage" hidden>
+        <div class="med-sanctuary-orb" aria-hidden="true">🧘</div>
+        <h1 id="med-title" class="tv-exo-title"></h1>
+        <p id="med-source" class="portal-sub"></p>
+        <div id="med-player-slot" class="med-player-slot"></div>
+      </div>
+
+      <div class="tv-bottom-controls">
+        <button type="button" id="btn-prev" class="cbtn">← Précédent</button>
+        <button type="button" id="btn-pause" class="cbtn main">⏸ Pause</button>
+        <button type="button" id="btn-next" class="cbtn">Suivant →</button>
+        <button type="button" id="btn-quit" class="cbtn">Quitter</button>
+      </div>
+    </section>
+
+    <!-- VUE 4 : VICTOIRE PODIUM & MUR DE TES MATINS -->
+    <section id="view-done" class="view-section" aria-labelledby="done-title" hidden>
+      <div class="victory-wrap">
+        <div class="podium-card">
+          <div id="done-badge-title" class="badge-unlock">🏆 Séance validée !</div>
+          <h1 id="done-title" class="portal-h1 done-title">Tu as <span class="shine">assuré</span> ce matin.</h1>
+          <p id="done-summary" class="portal-sub"></p>
+
+          <div id="done-stats" class="podium-stats">
+            <div class="pstat"><strong id="stat-min">0</strong><span>Minutes</span></div>
+            <div class="pstat"><strong id="stat-ex">0</strong><span>Mouvements</span></div>
+            <div class="pstat"><strong id="stat-rnd">0</strong><span>Tours</span></div>
+          </div>
+
+          <div id="done-zones" class="zones-row"></div>
+
+          <div id="finisher-card" class="finisher-banner" hidden>
+            <p><strong>🔥 Encore un peu de jus ?</strong>Tente le défi bonus 60s pour exploser la séance !</p>
+            <button type="button" id="btn-start-finisher" class="powerup-btn">GO 60s ⚡</button>
+          </div>
+
+          <div id="finisher-done-badge" class="finisher-done-badge" hidden>
+            🔥 Défi Bonus 60s validé !
+          </div>
+
+          <div class="feel-section">
+            <p class="section-eyebrow">Ton ressenti sur le Mur du Matin :</p>
+            <div class="feel-row">
+              <button type="button" class="feel-btn" data-feel-emoji="⚡" data-feel-label="Reboosté">⚡ Reboosté</button>
+              <button type="button" class="feel-btn" data-feel-emoji="😎" data-feel-label="Détendu">😎 Détendu</button>
+              <button type="button" class="feel-btn" data-feel-emoji="🔥" data-feel-label="Invincible">🔥 Invincible</button>
+            </div>
+          </div>
+
+          <div class="save-box">
+            <label for="fav-name-input">Enregistrer cette séance en favori :</label>
+            <div class="save-row">
+              <input id="fav-name-input" type="text" placeholder="Ex. Réveil dos doux 15 min" autocomplete="off">
+              <button type="button" id="btn-save-fav" class="cbtn">★ Favori</button>
+            </div>
+            <p id="fav-save-status" class="hint" aria-live="polite"></p>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btn-replay-fx" class="mega-cta">🎆 Rejouer la fête</button>
+            <button type="button" id="btn-restart" class="cbtn">← Retour Portail</button>
+          </div>
+        </div>
+
+        <aside class="wall-card" aria-label="Mur de tes Matins">
+          <h2 class="wall-title">🎨 Mur de tes Matins</h2>
+          <p class="wall-sub">Chaque séance ajoute une tuile d'énergie. Zéro streak punitif, juste ta galerie de matins gagnés.</p>
+          <div id="done-mosaic-grid" class="mosaic-grid"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- DIALOG MUR DE TES MATINS -->
+  <dialog id="wall-dialog" closedby="any" aria-labelledby="wall-dialog-title">
+    <h1 id="wall-dialog-title" class="dialog-title">🎨 Mur de tes Matins</h1>
+    <p class="dialog-sub">Ta galerie personnelle des séances terminées, à ton rythme et sans pression.</p>
+    <div id="dialog-mosaic-grid" class="mosaic-grid"></div>
+    <p id="wall-empty" class="hint" hidden>Termine ta première séance pour poser ta première tuile sur le mur.</p>
+    <div class="dialog-actions">
+      <button type="button" id="btn-wall-close" class="mega-cta btn-sm" autofocus>Fermer</button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG FAVORIS -->
+  <dialog id="favorites-dialog" closedby="any" aria-labelledby="fav-dialog-title">
+    <h1 id="fav-dialog-title" class="dialog-title">★ Mes séances favorites</h1>
+    <ul id="favorites-list" class="favorites-list"></ul>
+    <p id="favorites-empty" class="hint" hidden>Aucune séance enregistrée pour l'instant.</p>
+    <div class="dialog-actions">
+      <button type="button" id="btn-fav-close" class="mega-cta btn-sm" autofocus>Fermer</button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG AJOUT MÉDITATION (pas de light-dismiss pour éviter de perdre un formulaire saisi) -->
+  <dialog id="meditation-add-dialog" aria-labelledby="med-add-title">
+    <h1 id="med-add-title" class="dialog-title">Ajouter une méditation guidée</h1>
+    <form id="med-add-form">
+      <label for="med-input-title">Titre</label>
+      <input id="med-input-title" type="text" required autofocus placeholder="Ex. Scan corporel 15 min">
+
+      <label for="med-input-url">Lien (YouTube ou fichier MP3 direct)</label>
+      <input id="med-input-url" type="url" required placeholder="https://...">
+
+      <div class="form-row">
+        <div>
+          <label for="med-input-duration">Durée</label>
+          <select id="med-input-duration">
+            <option value="15">15 min</option>
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+          </select>
+        </div>
+        <div>
+          <label for="med-input-kind">Type</label>
+          <select id="med-input-kind">
+            <option value="youtube">YouTube / Lien web</option>
+            <option value="audio">Audio MP3 direct</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="med-add-error" class="hint" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" id="btn-med-add-cancel" class="cbtn">Annuler</button>
+        <button type="submit" class="mega-cta btn-sm">Ajouter</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG RAPPEL NTFY.SH -->
+  <dialog id="ntfy-dialog" closedby="any" aria-labelledby="ntfy-title">
+    <h1 id="ntfy-title" class="dialog-title">⏰ Rappel matinal via ntfy.sh</h1>
+    <p class="dialog-sub">Installe l'app <strong>ntfy</strong> sur ton téléphone, abonne-toi à ton topic perso, puis ajoute cette ligne dans le <code>crontab</code> de ton serveur.</p>
+    <label for="ntfy-topic">Ton topic ntfy.sh :</label>
+    <input id="ntfy-topic" type="text" autofocus placeholder="shapememore-perso" autocomplete="off">
+    <p class="hint">Commande cron (ex. tous les matins à 8h45 : <code>45 8 * * * ...</code>) :</p>
+    <pre id="ntfy-cmd" class="code-box"></pre>
+    <div class="dialog-actions">
+      <button type="button" id="btn-ntfy-test" class="cbtn">Tester l'envoi</button>
+      <button type="button" id="btn-ntfy-close" class="mega-cta btn-sm">Fermer</button>
+    </div>
+    <p id="ntfy-status" class="hint" aria-live="polite"></p>
+  </dialog>
+
+  <script type="module" src="src/app.js?v=11"></script></script>
+</body>
+</html>
