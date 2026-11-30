@@ -22,7 +22,13 @@ import {
   summarizeSessionZones,
   toLocalDateKey,
   sanitizeNtfyTopic,
-  buildNtfyCurl
+  buildNtfyCurl,
+  DEFAULT_SPOTIFY_PLAYLIST,
+  parseSpotifyPlaylistId,
+  loadSpotifyPlaylists,
+  addSpotifyPlaylist,
+  deleteSpotifyPlaylist,
+  resolveSpotifySelection
 } from "../src/engine.js";
 
 function makeMemoryStorage(initial = {}) {
@@ -279,4 +285,93 @@ test("summarizeSessionZones, pickMorningTitle, and toLocalDateKey work cleanly",
     ]),
     ["🔥 Cardio", "⚡ Gainage"]
   );
+});
+
+test("parseSpotifyPlaylistId accepts URLs, locale URLs, embed iframes, URIs, and bare IDs, and rejects untrusted input", () => {
+  assert.equal(
+    parseSpotifyPlaylistId("https://open.spotify.com/playlist/2c9ceMk120EbDuvbxVTz0K?si=abc"),
+    "2c9ceMk120EbDuvbxVTz0K"
+  );
+  assert.equal(
+    parseSpotifyPlaylistId("https://open.spotify.com/intl-fr/playlist/37i9dQZF1DXcBWIGoYBM5M"),
+    "37i9dQZF1DXcBWIGoYBM5M"
+  );
+  assert.equal(
+    parseSpotifyPlaylistId(
+      '<iframe data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/playlist/2c9ceMk120EbDuvbxVTz0K?utm_source=generator&theme=0&si=e68f8b0b33754ca2" width="100%" height="152" frameBorder="0"></iframe>'
+    ),
+    "2c9ceMk120EbDuvbxVTz0K"
+  );
+  assert.equal(
+    parseSpotifyPlaylistId("https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M"),
+    "37i9dQZF1DXcBWIGoYBM5M"
+  );
+  assert.equal(
+    parseSpotifyPlaylistId("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"),
+    "37i9dQZF1DXcBWIGoYBM5M"
+  );
+  assert.equal(
+    parseSpotifyPlaylistId("37i9dQZF1DXcBWIGoYBM5M"),
+    "37i9dQZF1DXcBWIGoYBM5M"
+  );
+
+  assert.equal(parseSpotifyPlaylistId(""), null);
+  assert.equal(parseSpotifyPlaylistId("javascript:alert(1)"), null);
+  assert.equal(parseSpotifyPlaylistId("https://evil.com/playlist/2c9ceMk120EbDuvbxVTz0K"), null);
+  assert.equal(parseSpotifyPlaylistId("https://open.spotify.com/track/2c9ceMk120EbDuvbxVTz0K"), null);
+  assert.equal(parseSpotifyPlaylistId("short"), null);
+});
+
+test("Spotify playlists storage CRUD, corrupted JSON recovery, empty list, and random/manual/off resolution", () => {
+  // Missing key seeds DEFAULT_SPOTIFY_PLAYLIST
+  const emptyStorage = makeMemoryStorage();
+  assert.deepEqual(loadSpotifyPlaylists(emptyStorage), [DEFAULT_SPOTIFY_PLAYLIST]);
+
+  // Corrupted JSON falls back to DEFAULT_SPOTIFY_PLAYLIST
+  const brokenStorage = makeMemoryStorage({ smm_spotify_playlists: "{bad" });
+  assert.deepEqual(loadSpotifyPlaylists(brokenStorage), [DEFAULT_SPOTIFY_PLAYLIST]);
+
+  // Valid add trims name and returns normalized entry
+  const added = addSpotifyPlaylist(emptyStorage, {
+    name: "  Rock Matin  ",
+    input: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+  });
+  assert.deepEqual(added, {
+    id: "37i9dQZF1DXcBWIGoYBM5M",
+    name: "Rock Matin",
+    uri: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
+  });
+
+  // Invalid input throws Error
+  assert.throws(
+    () => addSpotifyPlaylist(emptyStorage, { name: "Bad", input: "https://evil.com/playlist/1234567890" }),
+    Error
+  );
+
+  // Upsert avoids duplicate IDs and updates name
+  addSpotifyPlaylist(emptyStorage, {
+    name: "Rock Réveil",
+    input: "37i9dQZF1DXcBWIGoYBM5M"
+  });
+  const list = loadSpotifyPlaylists(emptyStorage);
+  assert.equal(list.length, 2);
+  assert.equal(list.find((p) => p.id === "37i9dQZF1DXcBWIGoYBM5M")?.name, "Rock Réveil");
+
+  // Selection resolver
+  assert.equal(resolveSpotifySelection({ playlists: list, selectedId: "off" }), null);
+  assert.equal(
+    resolveSpotifySelection({ playlists: list, selectedId: "37i9dQZF1DXcBWIGoYBM5M" })?.name,
+    "Rock Réveil"
+  );
+  assert.equal(
+    resolveSpotifySelection({ playlists: list, selectedId: "random", rng: () => 0.9 })?.id,
+    list[list.length - 1].id
+  );
+  assert.equal(resolveSpotifySelection({ playlists: [], selectedId: "random" }), null);
+
+  // Deleting all playlists persists intentional empty [] without re-seeding default
+  deleteSpotifyPlaylist(emptyStorage, DEFAULT_SPOTIFY_PLAYLIST.id);
+  const afterAllDeleted = deleteSpotifyPlaylist(emptyStorage, "37i9dQZF1DXcBWIGoYBM5M");
+  assert.deepEqual(afterAllDeleted, []);
+  assert.deepEqual(loadSpotifyPlaylists(emptyStorage), []);
 });

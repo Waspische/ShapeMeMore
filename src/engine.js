@@ -5,7 +5,14 @@ const KEYS = {
   favorites: "smm_favorites",
   meditations: "smm_meditations",
   ntfyTopic: "smm_ntfy_topic",
-  wall: "smm_wall"
+  wall: "smm_wall",
+  spotifyPlaylists: "smm_spotify_playlists"
+};
+
+export const DEFAULT_SPOTIFY_PLAYLIST = {
+  id: "2c9ceMk120EbDuvbxVTz0K",
+  name: "Ma playlist matin",
+  uri: "spotify:playlist:2c9ceMk120EbDuvbxVTz0K"
 };
 
 const TWO_DAYS_MS = 2 * 86400000;
@@ -721,4 +728,96 @@ export function sanitizeNtfyTopic(topic) {
 export function buildNtfyCurl(topic, appUrl) {
   const safeTopic = sanitizeNtfyTopic(topic);
   return `curl -d "C'est l'heure de ton rituel matinal !" -H "Title: ShapeMeMore" -H "Click: ${appUrl}" https://ntfy.sh/${safeTopic}`;
+}
+
+const SPOTIFY_ID_RE = /^[a-zA-Z0-9]{10,40}$/;
+
+export function parseSpotifyPlaylistId(rawInput) {
+  const raw = String(rawInput ?? "").trim();
+  if (!raw) return null;
+
+  let candidate = raw;
+  const iframeSrcMatch = raw.match(/<iframe\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+  if (iframeSrcMatch) {
+    candidate = (iframeSrcMatch[1] || iframeSrcMatch[2] || "").trim();
+  }
+
+  if (SPOTIFY_ID_RE.test(candidate)) {
+    return candidate;
+  }
+
+  if (/^spotify:playlist:/i.test(candidate)) {
+    const uriId = candidate.slice("spotify:playlist:".length).split(/[?:]/)[0];
+    return SPOTIFY_ID_RE.test(uriId) ? uriId : null;
+  }
+
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" || url.hostname !== "open.spotify.com") {
+      return null;
+    }
+    const match = url.pathname.match(/^\/(?:embed\/)?(?:intl-[a-z0-9-]+\/)?playlist\/([a-zA-Z0-9]{10,40})\/?$/i);
+    return match && SPOTIFY_ID_RE.test(match[1]) ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeSpotifyPlaylist(entry) {
+  if (!entry || typeof entry !== "object") return null;
+  const id = parseSpotifyPlaylistId(entry.id || entry.uri);
+  if (!id) return null;
+  const name = String(entry.name || "").trim() || "Ma playlist Spotify";
+  return { id, name, uri: `spotify:playlist:${id}` };
+}
+
+export function loadSpotifyPlaylists(storage) {
+  if (!storage) return [{ ...DEFAULT_SPOTIFY_PLAYLIST }];
+  try {
+    const raw = storage.getItem(KEYS.spotifyPlaylists);
+    if (raw == null) return [{ ...DEFAULT_SPOTIFY_PLAYLIST }];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [{ ...DEFAULT_SPOTIFY_PLAYLIST }];
+    if (parsed.length === 0) return [];
+    const valid = parsed.map(normalizeSpotifyPlaylist).filter(Boolean);
+    return valid.length > 0 ? valid : [{ ...DEFAULT_SPOTIFY_PLAYLIST }];
+  } catch {
+    return [{ ...DEFAULT_SPOTIFY_PLAYLIST }];
+  }
+}
+
+export function addSpotifyPlaylist(storage, { name, input } = {}) {
+  const id = parseSpotifyPlaylistId(input);
+  if (!id) {
+    throw new Error("Lien ou code Spotify invalide (colle un lien de playlist Spotify, un URI ou son code iframe).");
+  }
+  const cleanName = String(name || "").trim() || "Ma playlist Spotify";
+  const item = { id, name: cleanName, uri: `spotify:playlist:${id}` };
+  const list = loadSpotifyPlaylists(storage);
+  const idx = list.findIndex((p) => p.id === id);
+  if (idx >= 0) {
+    list[idx] = item;
+  } else {
+    list.push(item);
+  }
+  storage?.setItem(KEYS.spotifyPlaylists, JSON.stringify(list));
+  return item;
+}
+
+export function deleteSpotifyPlaylist(storage, id) {
+  const list = loadSpotifyPlaylists(storage).filter((p) => p.id !== id);
+  storage?.setItem(KEYS.spotifyPlaylists, JSON.stringify(list));
+  return list;
+}
+
+export function resolveSpotifySelection({ playlists = [], selectedId = "random", rng = Math.random } = {}) {
+  if (!Array.isArray(playlists) || playlists.length === 0 || selectedId === "off") {
+    return null;
+  }
+  if (selectedId && selectedId !== "random") {
+    const exact = playlists.find((p) => p.id === selectedId);
+    if (exact) return exact;
+  }
+  const idx = Math.min(playlists.length - 1, Math.max(0, Math.floor(rng() * playlists.length)));
+  return playlists[idx];
 }
