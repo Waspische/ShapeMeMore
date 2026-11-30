@@ -1547,8 +1547,15 @@ btnSaveFav.addEventListener("click", () => {
   refreshFavCount();
 });
 
+const optionsDialog = document.getElementById("options-dialog");
+document.getElementById("btn-options-open").addEventListener("click", () => {
+  optionsDialog.showModal();
+});
+document.getElementById("btn-options-close").addEventListener("click", () => optionsDialog.close());
+
 const wallDialog = document.getElementById("wall-dialog");
 btnWallOpen.addEventListener("click", () => {
+  if (optionsDialog.open) optionsDialog.close();
   refreshMorningWalls();
   wallDialog.showModal();
 });
@@ -1603,6 +1610,7 @@ function renderFavoritesDialog() {
 }
 
 btnFavoritesOpen.addEventListener("click", () => {
+  if (optionsDialog.open) optionsDialog.close();
   renderFavoritesDialog();
   favDialog.showModal();
 });
@@ -1658,6 +1666,7 @@ function updateNtfyPreview() {
 }
 
 btnNtfyOpen.addEventListener("click", () => {
+  if (optionsDialog.open) optionsDialog.close();
   ntfyTopicInput.value = localStorage.getItem("smm_ntfy_topic") || "shapememore-perso";
   ntfyStatus.textContent = "";
   updateNtfyPreview();

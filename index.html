@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body data-mood="medium">
   <!-- Fond studio aurora + particules 60fps -->
@@ -48,23 +48,8 @@
     </div>
 
     <nav class="topbar-actions" aria-label="Outils du studio">
-      <button type="button" id="btn-wall-open" class="hud-pill">
-        🎨 Mur
-      </button>
-      <button type="button" id="btn-favorites-open" class="hud-pill">
-        ★ Favoris <span id="fav-count" class="hud-badge">0</span>
-      </button>
-      <button type="button" id="btn-beat-mode" class="hud-pill is-on" title="Synchronisation visuelle Spotify ou arrêt des animations">
-        🎧 Beat
-      </button>
-      <button type="button" id="btn-voice-toggle" class="hud-pill is-on" aria-pressed="true" title="Voix coach Denise (neurale)">
-        🗣️ Coach : ON
-      </button>
-      <button type="button" id="btn-audio-toggle" class="hud-pill is-on" aria-pressed="true">
-        🔊 Sons : ON
-      </button>
-      <button type="button" id="btn-ntfy-open" class="hud-pill">
-        ⏰ Rappel
+      <button type="button" id="btn-options-open" class="hud-pill">
+        ⚙️ Options
       </button>
     </nav>
   </header>
@@ -369,6 +354,35 @@
     </section>
   </main>
 
+  <!-- DIALOG OPTIONS -->
+  <dialog id="options-dialog" closedby="any" aria-labelledby="options-dialog-title">
+    <h1 id="options-dialog-title" class="dialog-title">⚙️ Options du studio</h1>
+    <div class="options-menu-list">
+      <button type="button" id="btn-voice-toggle" class="hud-pill options-item is-on" aria-pressed="true" title="Voix coach Denise (neurale)">
+        🗣️ Coach : ON
+      </button>
+      <button type="button" id="btn-audio-toggle" class="hud-pill options-item is-on" aria-pressed="true">
+        🔊 Sons : ON
+      </button>
+      <button type="button" id="btn-beat-mode" class="hud-pill options-item is-on" title="Synchronisation visuelle Spotify ou arrêt des animations">
+        🎧 Beat
+      </button>
+      <hr class="options-sep">
+      <button type="button" id="btn-wall-open" class="hud-pill options-item">
+        🎨 Mur de tes Matins
+      </button>
+      <button type="button" id="btn-favorites-open" class="hud-pill options-item">
+        ★ Mes séances favorites <span id="fav-count" class="hud-badge">0</span>
+      </button>
+      <button type="button" id="btn-ntfy-open" class="hud-pill options-item">
+        ⏰ Rappel matinal (ntfy.sh)
+      </button>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="btn-options-close" class="mega-cta btn-sm" autofocus>Fermer</button>
+    </div>
+  </dialog>
+
   <!-- DIALOG MUR DE TES MATINS -->
   <dialog id="wall-dialog" closedby="any" aria-labelledby="wall-dialog-title">
     <h1 id="wall-dialog-title" class="dialog-title">🎨 Mur de tes Matins</h1>
@@ -441,6 +455,6 @@
     <p id="ntfy-status" class="hint" aria-live="polite"></p>
   </dialog>
 
-  <script type="module" src="src/app.js?v=11"></script></script>
+  <script type="module" src="src/app.js?v=12"></script></script>
 </body>
 </html>

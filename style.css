@@ -2201,6 +2201,29 @@ dialog::backdrop {
   gap: 0.6rem;
 }
 
+.options-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.options-item {
+  width: 100%;
+  justify-content: space-between;
+  min-block-size: 50px;
+  padding: 0.65rem 1.05rem;
+  border-radius: 16px;
+  font-size: 0.96rem;
+}
+
+.options-sep {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 0.25rem 0;
+}
+
 .favorite-item {
   display: flex;
   justify-content: space-between;
