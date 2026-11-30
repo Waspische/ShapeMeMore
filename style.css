@@ -2387,7 +2387,7 @@ body.cinema-dim .spotify-dock.is-open {
   border-color: var(--border-hi);
 }
 
-.spotify-embed-host {
+.spotify-embed-wrap {
   height: 80px;
   min-height: 80px;
   border-radius: 12px;
@@ -2395,7 +2395,7 @@ body.cinema-dim .spotify-dock.is-open {
   background: rgba(6, 8, 16, 0.72);
 }
 
-.spotify-embed-host iframe {
+.spotify-embed-wrap iframe {
   display: block;
   border: 0;
   width: 100%;
