@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body data-mood="medium">
   <!-- Fond studio aurora + particules 60fps -->
@@ -48,6 +48,9 @@
     </div>
 
     <nav class="topbar-actions" aria-label="Outils du studio">
+      <button type="button" id="btn-spotify-toggle" class="hud-pill spotify-pill" aria-expanded="false" aria-controls="spotify-dock" title="Lecteur Spotify">
+        🎵 Spotify
+      </button>
       <button type="button" id="btn-options-open" class="hud-pill">
         ⚙️ Options
       </button>
@@ -120,6 +123,12 @@
                 <button type="button" class="focus-chip" data-focus="cardio" aria-pressed="false">🔥 Cardio Boost</button>
               </div>
             </div>
+          </div>
+
+          <div class="picker-group spotify-picker-group" role="group" aria-labelledby="label-spotify">
+            <h2 id="label-spotify" class="section-eyebrow">4. Playlist Spotify</h2>
+            <div id="spotify-chips" class="spotify-chips"></div>
+            <p id="spotify-active-note" class="hint spotify-active-note"></p>
           </div>
         </div>
 
@@ -354,6 +363,15 @@
     </section>
   </main>
 
+  <!-- DOCK PERSISTANT SPOTIFY (hors view-section, 80px hors-écran par défaut) -->
+  <aside id="spotify-dock" class="spotify-dock" aria-label="Lecteur Spotify" inert>
+    <div class="spotify-dock-header">
+      <span class="spotify-dock-title">🎵 Spotify</span>
+      <button type="button" id="btn-spotify-close" class="spotify-close-btn" aria-label="Réduire le lecteur Spotify" title="Réduire">—</button>
+    </div>
+    <div id="spotify-embed-host" class="spotify-embed-host"></div>
+  </aside>
+
   <!-- DIALOG OPTIONS -->
   <dialog id="options-dialog" closedby="any" aria-labelledby="options-dialog-title">
     <h1 id="options-dialog-title" class="dialog-title">⚙️ Options du studio</h1>
@@ -368,6 +386,9 @@
         🎧 Beat
       </button>
       <hr class="options-sep">
+      <button type="button" id="btn-options-spotify" class="hud-pill options-item">
+        🎵 Mes playlists Spotify
+      </button>
       <button type="button" id="btn-wall-open" class="hud-pill options-item">
         🎨 Mur de tes Matins
       </button>
@@ -455,6 +476,29 @@
     <p id="ntfy-status" class="hint" aria-live="polite"></p>
   </dialog>
 
-  <script type="module" src="src/app.js?v=13"></script>
+  <!-- DIALOG PLAYLISTS SPOTIFY -->
+  <dialog id="spotify-dialog" closedby="any" aria-labelledby="spotify-dialog-title">
+    <h1 id="spotify-dialog-title" class="dialog-title">🎵 Mes playlists Spotify</h1>
+    <p class="dialog-sub">Connecte-toi à Spotify dans ce navigateur pour écouter les morceaux en entier.</p>
+    <form id="spotify-add-form">
+      <label for="spotify-name-input">Nom de la playlist</label>
+      <input id="spotify-name-input" type="text" placeholder="Ex. Rock matin" autocomplete="off">
+
+      <label for="spotify-url-input">Lien Spotify, URI ou code iframe</label>
+      <input id="spotify-url-input" type="text" required autofocus placeholder="https://open.spotify.com/playlist/..." autocomplete="off">
+
+      <p id="spotify-add-error" class="hint" aria-live="polite"></p>
+      <div class="dialog-actions" style="margin-top: 0.4rem; margin-bottom: 1rem;">
+        <button type="submit" class="mega-cta btn-sm">Ajouter</button>
+      </div>
+    </form>
+    <ul id="spotify-playlists-list" class="favorites-list"></ul>
+    <p id="spotify-playlists-empty" class="hint" hidden>Aucune playlist enregistrée.</p>
+    <div class="dialog-actions">
+      <button type="button" id="btn-spotify-dialog-close" class="cbtn">Fermer</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="src/app.js?v=14"></script>
 </body>
 </html>

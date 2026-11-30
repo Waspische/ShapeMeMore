@@ -19,10 +19,15 @@ import {
   pickMorningTitle,
   summarizeSessionZones,
   sanitizeNtfyTopic,
-  buildNtfyCurl
+  buildNtfyCurl,
+  loadSpotifyPlaylists,
+  addSpotifyPlaylist,
+  deleteSpotifyPlaylist,
+  resolveSpotifySelection
 } from "./engine.js";
 import { createStudioAudio, createBeatEngine, createVoicePlayer } from "./studio-audio.js";
 import { createStudioFx } from "./studio-fx.js";
+import { createSpotifyPlayer } from "./spotify-player.js";
 
 const PREFS_KEY = "smm_prefs";
 const TIMER_RING_CIRC = 295.3;
@@ -35,7 +40,8 @@ function loadPrefs() {
     focus: "all",
     beatMode: "sim",
     audioEnabled: true,
-    voiceEnabled: true
+    voiceEnabled: true,
+    spotifyMode: "random"
   };
   try {
     const raw = localStorage.getItem(PREFS_KEY);
@@ -49,13 +55,18 @@ function loadPrefs() {
     const focus = ["all", "back", "cardio"].includes(parsed.focus) ? parsed.focus : defaults.focus;
     // Jamais restaurer "mic" au démarrage (évite prompt permission surprise)
     const beatMode = parsed.beatMode === "off" ? "off" : "sim";
+    const spotifyMode =
+      typeof parsed.spotifyMode === "string" && parsed.spotifyMode.trim()
+        ? parsed.spotifyMode.trim()
+        : defaults.spotifyMode;
     return {
       energy,
       durationMin,
       focus: energy === "low" && focus === "cardio" ? "all" : focus,
       beatMode,
       audioEnabled: typeof parsed.audioEnabled === "boolean" ? parsed.audioEnabled : true,
-      voiceEnabled: typeof parsed.voiceEnabled === "boolean" ? parsed.voiceEnabled : true
+      voiceEnabled: typeof parsed.voiceEnabled === "boolean" ? parsed.voiceEnabled : true,
+      spotifyMode
     };
   } catch {
     return defaults;
@@ -70,6 +81,9 @@ const state = {
   focus: initialPrefs.focus,
   audioEnabled: initialPrefs.audioEnabled,
   voiceEnabled: initialPrefs.voiceEnabled,
+  spotifyMode: initialPrefs.spotifyMode,
+  activeSpotifyPlaylist: null,
+  spotifyOpenedByFallback: false,
   portalSession: null,
   currentSession: null,
   completedSession: null,
@@ -100,7 +114,8 @@ function savePrefs() {
         focus: state.focus,
         beatMode: mode === "off" ? "off" : "sim",
         audioEnabled: state.audioEnabled,
-        voiceEnabled: state.voiceEnabled
+        voiceEnabled: state.voiceEnabled,
+        spotifyMode: state.spotifyMode
       })
     );
   } catch {
@@ -121,6 +136,12 @@ const btnBeatMode = document.getElementById("btn-beat-mode");
 const btnVoiceToggle = document.getElementById("btn-voice-toggle");
 const btnAudioToggle = document.getElementById("btn-audio-toggle");
 const btnNtfyOpen = document.getElementById("btn-ntfy-open");
+const btnSpotifyToggle = document.getElementById("btn-spotify-toggle");
+const spotifyDock = document.getElementById("spotify-dock");
+const btnSpotifyClose = document.getElementById("btn-spotify-close");
+const spotifyEmbedHost = document.getElementById("spotify-embed-host");
+const spotifyChips = document.getElementById("spotify-chips");
+const spotifyActiveNote = document.getElementById("spotify-active-note");
 
 const morningGreeting = document.getElementById("morning-greeting");
 const weeklyRhythm = document.getElementById("weekly-rhythm");
@@ -604,6 +625,14 @@ function launchWithWarp(session) {
   studioAudio.unlock();
   voicePlayer.unlock();
   studioAudio.go();
+  if (spotifyDock.classList.contains("is-open")) {
+    setSpotifyDockOpen(false);
+  }
+  if (session?.kind === "meditation") {
+    spotifyPlayer.pauseIfPlaying();
+  } else if (state.activeSpotifyPlaylist) {
+    spotifyPlayer.playFromGesture();
+  }
   if (reducedMotionQuery.matches) {
     startSession(session);
     return;
@@ -1439,6 +1468,7 @@ function togglePause() {
   if (viewPlayer.hidden || state.currentSession?.kind !== "workout") return;
   state.paused = !state.paused;
   btnPause.textContent = state.paused ? "▶ Reprendre" : "⏸ Pause";
+  spotifyPlayer.syncWorkoutPause(state.paused);
   if (state.paused) {
     clearCinemaTimer();
     document.body.classList.remove("cinema-dim");
@@ -1478,6 +1508,12 @@ document.getElementById("btn-restart").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && spotifyDock.classList.contains("is-open") && !document.querySelector("dialog[open]")) {
+    e.preventDefault();
+    setSpotifyDockOpen(false);
+    btnSpotifyToggle.focus();
+    return;
+  }
   if (viewPlayer.hidden) return;
   if (document.querySelector("dialog[open]")) return;
   const tag = e.target?.tagName;
@@ -1724,12 +1760,210 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
   }
 }
 
+// --- Spotify Playlists & Lecteur persistant 80px ---
+function updateSpotifyPillUI(isPlaying = spotifyPlayer?.getState().playing) {
+  const isOpen = spotifyDock.classList.contains("is-open");
+  btnSpotifyToggle.setAttribute("aria-expanded", String(isOpen));
+  btnSpotifyToggle.classList.toggle("is-on", isOpen);
+  btnSpotifyToggle.classList.toggle("is-playing", Boolean(isPlaying));
+}
+
+function setSpotifyDockOpen(open, { reason = "manual" } = {}) {
+  spotifyDock.classList.toggle("is-open", open);
+  spotifyDock.inert = !open;
+  state.spotifyOpenedByFallback = open && reason === "fallback";
+  updateSpotifyPillUI();
+}
+
+const spotifyPlayer = createSpotifyPlayer({
+  containerEl: spotifyEmbedHost,
+  onFallbackReveal: () => {
+    setSpotifyDockOpen(true, { reason: "fallback" });
+    showHypeToast("Appuie sur ▶ dans Spotify pour lancer la musique", 3000);
+  },
+  onAutoCollapse: () => {
+    if (state.spotifyOpenedByFallback) {
+      setSpotifyDockOpen(false);
+    }
+  },
+  onPlaybackChange: (playing) => updateSpotifyPillUI(playing)
+});
+
+const spotifyDialog = document.getElementById("spotify-dialog");
+const spotifyAddForm = document.getElementById("spotify-add-form");
+const spotifyNameInput = document.getElementById("spotify-name-input");
+const spotifyUrlInput = document.getElementById("spotify-url-input");
+const spotifyAddError = document.getElementById("spotify-add-error");
+const spotifyPlaylistsList = document.getElementById("spotify-playlists-list");
+const spotifyPlaylistsEmpty = document.getElementById("spotify-playlists-empty");
+
+function makeSpotifyChip(label, pressed, onClick, extraClass = "") {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = extraClass ? `spotify-chip ${extraClass}` : "spotify-chip";
+  btn.setAttribute("aria-pressed", String(Boolean(pressed)));
+  btn.textContent = label;
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+function refreshSpotifyState({ rerollRandom = false } = {}) {
+  const playlists = loadSpotifyPlaylists(localStorage);
+  if (
+    state.spotifyMode !== "random" &&
+    state.spotifyMode !== "off" &&
+    !playlists.some((p) => p.id === state.spotifyMode)
+  ) {
+    state.spotifyMode = "random";
+    savePrefs();
+  }
+
+  let resolved = null;
+  if (state.spotifyMode === "off" || playlists.length === 0) {
+    resolved = null;
+  } else if (state.spotifyMode === "random") {
+    const keepCurrent =
+      !rerollRandom &&
+      state.activeSpotifyPlaylist &&
+      playlists.find((p) => p.id === state.activeSpotifyPlaylist.id);
+    if (keepCurrent) {
+      resolved = keepCurrent;
+    } else if (rerollRandom && playlists.length > 1 && state.activeSpotifyPlaylist) {
+      const others = playlists.filter((p) => p.id !== state.activeSpotifyPlaylist.id);
+      resolved = resolveSpotifySelection({ playlists: others, selectedId: "random" });
+    } else {
+      resolved = resolveSpotifySelection({ playlists, selectedId: "random" });
+    }
+  } else {
+    resolved = resolveSpotifySelection({ playlists, selectedId: state.spotifyMode });
+  }
+
+  state.activeSpotifyPlaylist = resolved;
+  spotifyPlayer.setUri(resolved?.uri || null);
+
+  spotifyChips.innerHTML = "";
+  spotifyChips.appendChild(
+    makeSpotifyChip("🎲 Aléatoire", state.spotifyMode === "random", () => {
+      studioAudio.unlock();
+      studioAudio.roll();
+      state.spotifyMode = "random";
+      savePrefs();
+      refreshSpotifyState({ rerollRandom: true });
+    })
+  );
+
+  for (const pl of playlists) {
+    spotifyChips.appendChild(
+      makeSpotifyChip(pl.name, state.spotifyMode === pl.id, () => {
+        studioAudio.unlock();
+        studioAudio.roll();
+        state.spotifyMode = pl.id;
+        savePrefs();
+        refreshSpotifyState();
+      })
+    );
+  }
+
+  spotifyChips.appendChild(
+    makeSpotifyChip("🔇 Sans", state.spotifyMode === "off", () => {
+      studioAudio.unlock();
+      studioAudio.roll();
+      state.spotifyMode = "off";
+      savePrefs();
+      refreshSpotifyState();
+    })
+  );
+
+  const manageBtn = document.createElement("button");
+  manageBtn.type = "button";
+  manageBtn.id = "btn-spotify-manage";
+  manageBtn.className = "spotify-chip manage";
+  manageBtn.textContent = "+ Gérer";
+  manageBtn.addEventListener("click", openSpotifyDialog);
+  spotifyChips.appendChild(manageBtn);
+
+  if (state.spotifyMode === "off") {
+    spotifyActiveNote.textContent = "Lecture Spotify désactivée pour cette séance.";
+  } else if (playlists.length === 0) {
+    spotifyActiveNote.textContent = "Aucune playlist enregistrée — ajoute-en une via + Gérer.";
+  } else if (state.spotifyMode === "random") {
+    spotifyActiveNote.textContent = `Tirage auto : ${resolved?.name || ""}`;
+  } else {
+    spotifyActiveNote.textContent = `Playlist sélectionnée : ${resolved?.name || ""}`;
+  }
+}
+
+function renderSpotifyDialog() {
+  const playlists = loadSpotifyPlaylists(localStorage);
+  spotifyPlaylistsList.innerHTML = "";
+  spotifyPlaylistsEmpty.hidden = playlists.length > 0;
+
+  for (const pl of playlists) {
+    const li = document.createElement("li");
+    li.className = "favorite-item";
+
+    const span = document.createElement("span");
+    span.textContent = pl.name;
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "cbtn";
+    delBtn.style.minBlockSize = "40px";
+    delBtn.style.padding = "0.4rem 0.8rem";
+    delBtn.textContent = "Suppr.";
+    delBtn.addEventListener("click", () => {
+      deleteSpotifyPlaylist(localStorage, pl.id);
+      refreshSpotifyState();
+      renderSpotifyDialog();
+    });
+
+    li.append(span, delBtn);
+    spotifyPlaylistsList.appendChild(li);
+  }
+}
+
+function openSpotifyDialog() {
+  if (optionsDialog.open) optionsDialog.close();
+  spotifyAddError.textContent = "";
+  spotifyAddForm.reset();
+  renderSpotifyDialog();
+  spotifyDialog.showModal();
+}
+
+btnSpotifyToggle.addEventListener("click", () => {
+  setSpotifyDockOpen(!spotifyDock.classList.contains("is-open"));
+});
+
+btnSpotifyClose.addEventListener("click", () => {
+  setSpotifyDockOpen(false);
+});
+
+document.getElementById("btn-options-spotify").addEventListener("click", openSpotifyDialog);
+document.getElementById("btn-spotify-dialog-close").addEventListener("click", () => spotifyDialog.close());
+
+spotifyAddForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  spotifyAddError.textContent = "";
+  try {
+    addSpotifyPlaylist(localStorage, {
+      name: spotifyNameInput.value,
+      input: spotifyUrlInput.value
+    });
+    spotifyAddForm.reset();
+    refreshSpotifyState();
+    renderSpotifyDialog();
+  } catch (err) {
+    spotifyAddError.textContent = err.message;
+  }
+});
+
 // --- Init ---
 updateMorningGreeting();
 refreshFavCount();
 renderWeeklyRhythm();
 updateTopbarTogglesUI();
 updateBeatButtonUI();
+refreshSpotifyState();
 refreshPortalProposal(null);
 studioFx.start();
 
