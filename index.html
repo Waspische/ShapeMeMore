@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body data-mood="medium">
   <!-- Fond studio aurora + particules 60fps -->
@@ -258,16 +258,12 @@
           <h1 id="step-title" class="tv-exo-title"></h1>
 
           <div class="chrono-row">
-            <div class="comet-ring" aria-hidden="true">
-              <svg viewBox="0 0 108 108">
-                <circle class="cr-bg" cx="54" cy="54" r="47"/>
-                <circle id="timer-ring" class="cr-fg" cx="54" cy="54" r="47"/>
-              </svg>
-              <div id="timer-pct" class="cr-label">100%</div>
-            </div>
             <div class="timer-stack">
               <span id="timer-status" class="prep-pill" hidden>⚡ PRÉPARE-TOI</span>
               <div id="timer-value" class="tv-clock" aria-live="off">00:00</div>
+              <div class="step-progress-track" aria-hidden="true">
+                <div id="step-progress-fill" class="step-progress-fill"></div>
+              </div>
             </div>
           </div>
 
@@ -501,6 +497,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="src/app.js?v=14"></script>
+  <script type="module" src="src/app.js?v=15"></script>
 </body>
 </html>

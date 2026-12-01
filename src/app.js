@@ -30,7 +30,6 @@ import { createStudioFx } from "./studio-fx.js";
 import { createSpotifyPlayer } from "./spotify-player.js";
 
 const PREFS_KEY = "smm_prefs";
-const TIMER_RING_CIRC = 295.3;
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function loadPrefs() {
@@ -189,12 +188,9 @@ const restUpnextLabel = document.getElementById("rest-upnext-label");
 const stepPhase = document.getElementById("step-phase");
 const roundDots = document.getElementById("round-dots");
 const stepTitle = document.getElementById("step-title");
-const timerRing = document.getElementById("timer-ring");
-const timerPct = document.getElementById("timer-pct");
+const stepProgressFill = document.getElementById("step-progress-fill");
 const timerStatus = document.getElementById("timer-status");
 const timerValue = document.getElementById("timer-value");
-const cardPosture = document.getElementById("card-posture");
-const cardBreath = document.getElementById("card-breath");
 const stepPosture = document.getElementById("step-posture");
 const stepBreath = document.getElementById("step-breath");
 const nextStepEl = document.getElementById("next-step");
@@ -272,7 +268,7 @@ function fallbackSpeechSpeak(text) {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "fr-FR";
-    utter.rate = 1.05;
+    utter.rate = 1.0;
     window.speechSynthesis.speak(utter);
   } catch {
     // Fallback silencieux
@@ -884,17 +880,10 @@ function renderRoundDots(step) {
   }
 }
 
-function updateTimerRingUI() {
+function updateTimerUI() {
   const ratio = state.stepTotalSec > 0 ? Math.max(0, Math.min(1, state.remainingSec / state.stepTotalSec)) : 0;
-  timerRing.style.strokeDashoffset = (TIMER_RING_CIRC * (1 - ratio)).toFixed(1);
-  timerPct.textContent = `${Math.round(ratio * 100)}%`;
+  stepProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
   timerValue.textContent = formatTime(state.remainingSec);
-}
-
-function updateCoachSpotlight() {
-  const prepActive = state.inPrep;
-  cardPosture.classList.toggle("spotlight", prepActive);
-  cardBreath.classList.toggle("spotlight", !prepActive);
 }
 
 function loadStepVisual(step, nextStep) {
@@ -1008,8 +997,7 @@ function enterStep(index, { silent = false } = {}) {
   btnPrev.hidden = index === 0 || state.inFinisher;
   btnNext.textContent = next ? "Suivant →" : "Terminer 🏆";
 
-  updateCoachSpotlight();
-  updateTimerRingUI();
+  updateTimerUI();
   loadStepVisual(step, next);
   updateGlobalTimer();
   studioFx.syncState();
@@ -1080,8 +1068,7 @@ function tickWorkout() {
       setMood(step.phase || "main");
       timerStatus.hidden = true;
       btnPowerup.hidden = false;
-      updateCoachSpotlight();
-      updateTimerRingUI();
+      updateTimerUI();
       studioAudio.go();
       flashShock("GO!");
       if (step.breathFr) {
@@ -1106,7 +1093,7 @@ function tickWorkout() {
     return;
   }
 
-  updateTimerRingUI();
+  updateTimerUI();
   updateGlobalTimer();
 }
 
@@ -1230,7 +1217,7 @@ function handlePowerup() {
   const bonus = step.isRest ? 15 : 10;
   state.remainingSec += bonus;
   state.stepTotalSec = Math.max(state.stepTotalSec, state.remainingSec);
-  updateTimerRingUI();
+  updateTimerUI();
   updateGlobalTimer();
   studioAudio.halfway();
   showHypeToast(step.isRest ? "💨 +15s RÉCUP AJOUTÉES" : "🔥 +10s MODE BEAST !");

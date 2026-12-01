@@ -1630,51 +1630,36 @@ body.cinema-dim .topbar:focus-within {
   margin-bottom: 1.2rem;
 }
 
-.comet-ring {
-  position: relative;
-  width: 110px;
-  height: 110px;
-  flex-shrink: 0;
-}
-
-.comet-ring svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-  overflow: visible;
-  filter: drop-shadow(0 0 12px var(--glow));
-}
-
-.cr-bg {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.11);
-  stroke-width: 9;
-}
-
-.cr-fg {
-  fill: none;
-  stroke: var(--c1);
-  stroke-width: 9;
-  stroke-linecap: round;
-  stroke-dasharray: 295.3;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.85s linear, stroke 0.4s ease;
-}
-
-.cr-label {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  font-size: 1.02rem;
-  color: var(--c1);
-  font-variant-numeric: tabular-nums;
-}
-
 .timer-stack {
   display: flex;
   flex-direction: column;
+  width: 100%;
+}
+
+.step-progress-track {
+  width: 100%;
+  height: 10px;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.step-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--c1), var(--c2));
+  box-shadow: 0 0 14px var(--glow);
+  transform-origin: left center;
+  transform: scaleX(1);
+  transition: transform 0.85s linear, background 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-progress-fill {
+    transition: none;
+  }
 }
 
 .prep-pill {
@@ -1722,19 +1707,10 @@ body.cinema-dim .topbar:focus-within {
 .coach-card {
   padding: 0.9rem 1.05rem;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1.5px solid rgba(255, 255, 255, 0.09);
+  background: rgba(14, 18, 34, 0.72);
+  border: 1.5px solid color-mix(in srgb, var(--c1) 30%, rgba(255, 255, 255, 0.14));
   backdrop-filter: blur(12px);
-  opacity: 0.65;
-  transition: opacity 0.35s ease, border-color 0.35s ease, background-color 0.35s ease, transform 0.35s var(--expo);
-}
-
-.coach-card.spotlight {
   opacity: 1;
-  background: color-mix(in srgb, var(--c1) 12%, rgba(14, 18, 34, 0.86));
-  border-color: color-mix(in srgb, var(--c1) 58%, transparent);
-  box-shadow: 0 12px 30px -10px var(--glow);
-  transform: translateY(-2px);
 }
 
 .coach-k {

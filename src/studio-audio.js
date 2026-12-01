@@ -240,8 +240,19 @@ export function createVoicePlayer({
       if (!ctx) {
         ctx = new AudioCtor();
         gainNode = ctx.createGain();
-        gainNode.gain.value = 1.0;
-        gainNode.connect(ctx.destination);
+        gainNode.gain.value = 1.85;
+        if (typeof ctx.createDynamicsCompressor === "function") {
+          const compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.value = -14;
+          compressor.knee.value = 12;
+          compressor.ratio.value = 8;
+          compressor.attack.value = 0.003;
+          compressor.release.value = 0.15;
+          gainNode.connect(compressor);
+          compressor.connect(ctx.destination);
+        } else {
+          gainNode.connect(ctx.destination);
+        }
       }
       if (ctx.state === "suspended") {
         ctx.resume().catch(() => {});

@@ -1,11 +1,11 @@
-const CACHE_NAME = "shapememore-v14";
+const CACHE_NAME = "shapememore-v15";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=14",
+  "./style.css?v=15",
   "./manifest.json",
   "./icon.svg",
-  "./src/app.js?v=14",
+  "./src/app.js?v=15",
   "./src/catalog.js",
   "./src/engine.js",
   "./src/spotify-player.js",
